@@ -51,10 +51,16 @@ typedef struct {
 int eos_image_parse_header(uint32_t addr, eos_image_header_t *out);
 
 /**
- * @brief Verify image integrity using CRC32 or hash.
+ * @brief Verify image integrity using SHA-256 (or CRC32 for unsigned builds).
  * @param hdr   Parsed image header.
- * @param addr  Flash address of the image payload (after header).
+ * @param addr  Flash base address of the image (header + payload).
  * @return EOS_OK if integrity check passes, EOS_ERR_CRC on failure.
+ *
+ * @note SHA-256 is used when EOS_IMG_FLAG_HASH_SHA256 is set in hdr->flags.
+ *       The CRC32 fallback is an error-detection code only and is NOT a
+ *       security boundary — it is trivially forgeable. When the bootloader is
+ *       built with EBLDR_REQUIRE_SIGNATURES (the default), the CRC32 fallback is
+ *       rejected, so a signed image must carry a SHA-256 hash.
  */
 int eos_image_verify_integrity(const eos_image_header_t *hdr, uint32_t addr);
 

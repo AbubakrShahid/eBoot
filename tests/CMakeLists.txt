@@ -16,6 +16,12 @@ add_executable(test_image_verify unit/test_image_verify.c)
 target_link_libraries(test_image_verify PRIVATE eboot_core)
 add_test(NAME test_image_verify COMMAND test_image_verify)
 
+# --- test_image_verify_bypass: signed-boot CRC32 fallback bypass ---
+# Same flash-mock harness as test_image_verify; links eboot_core.
+add_executable(test_image_verify_bypass unit/test_image_verify_bypass.c)
+target_link_libraries(test_image_verify_bypass PRIVATE eboot_core)
+add_test(NAME test_image_verify_bypass COMMAND test_image_verify_bypass)
+
 # --- test_recovery: UART recovery write range ---
 add_executable(test_recovery unit/test_recovery.c)
 target_link_libraries(test_recovery PRIVATE eboot_core)

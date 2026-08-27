@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Security
+- **`image_verify.c`:** Closed a signed-boot bypass. `eos_image_verify_integrity()` fell back to a CRC32 check when `EOS_IMG_FLAG_HASH_SHA256` was not set in the image header. Because the Ed25519 signature only covers `hdr->hash`, an attacker holding any signed image could clear that flag, replace the payload, forge a 4-byte CRC to match the first four bytes of the (unchanged, signed) hash, and boot arbitrary code with the signature still valid. When built with `EBLDR_REQUIRE_SIGNATURES` (the default) the CRC32 fallback is now rejected, so a signed image must carry a SHA-256 hash. **Behaviour change:** images produced without the SHA-256 flag no longer boot on signature-required builds; the reference `tools/sign_image.py` always sets the flag, so correctly signed images are unaffected. The CRC path remains available in unsigned/development builds, where it is a transport check, not a security boundary.
 - **`recovery.c`:** UART recovery writes now reject offsets and lengths that leave the target slot, including wrap of `base + offset`.
 - **`image_verify.c`:** `eos_image_parse_header` rejects a `load_addr + image_size` that overflows `uint32_t` instead of wrapping the runtime end address.
 

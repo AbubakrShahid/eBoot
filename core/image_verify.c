@@ -102,7 +102,21 @@ int eos_image_verify_integrity(const eos_image_header_t *hdr, uint32_t addr)
         return EOS_OK;
     }
 
-    /* CRC32 fallback */
+    /* CRC32 fallback.
+     *
+     * SECURITY: CRC32 is an error-detection code, NOT an integrity guarantee —
+     * it is trivially forgeable (append four bytes to hit any target value).
+     * The Ed25519 signature only signs hdr->hash, so if a signed image were
+     * allowed to fall back to CRC an attacker could clear EOS_IMG_FLAG_HASH_SHA256,
+     * replace the payload, forge the CRC to match the first four bytes of the
+     * (still-signed) hash, and keep the signature valid — booting arbitrary code.
+     * When signatures are required, refuse the CRC path outright: a signed image
+     * MUST carry a SHA-256 hash. The CRC path remains only for explicitly
+     * unsigned/development builds, where it is a transport check, not a security
+     * boundary. */
+#ifdef EBLDR_REQUIRE_SIGNATURES
+    return EOS_ERR_CRC;
+#else
     uint32_t computed_crc = eos_crc32(payload_addr, hdr->image_size);
 
     uint32_t stored_crc;
@@ -112,6 +126,7 @@ int eos_image_verify_integrity(const eos_image_header_t *hdr, uint32_t addr)
         return EOS_ERR_CRC;
 
     return EOS_OK;
+#endif
 }
 
 int eos_image_verify_signature(const eos_image_header_t *hdr)
